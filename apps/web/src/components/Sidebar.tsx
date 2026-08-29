@@ -14,7 +14,7 @@ import {
   BarChart3,
   ShieldCheck,
   LogOut,
-  Building2,
+  LogIn,
 } from 'lucide-react';
 
 export function Sidebar() {
@@ -68,23 +68,33 @@ export function Sidebar() {
         </nav>
       </div>
 
-      {user && (
-        <div className="border-t border-slate-100 pt-4">
-          <div className="mb-3 px-3 py-2 bg-slate-50 rounded-lg">
-            <p className="text-xs font-bold text-slate-800 truncate">
-              {user.firstName} {user.lastName}
-            </p>
-            <p className="text-xs text-crm-600 font-semibold uppercase tracking-wider">{user.role}</p>
-          </div>
-          <button
-            onClick={logout}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 transition"
+      <div className="border-t border-slate-100 pt-4">
+        {user ? (
+          <>
+            <div className="mb-3 px-3 py-2 bg-slate-50 rounded-lg">
+              <p className="text-xs font-bold text-slate-800 truncate">
+                {user.firstName} {user.lastName}
+              </p>
+              <p className="text-xs text-crm-600 font-semibold uppercase tracking-wider">{user.role}</p>
+            </div>
+            <button
+              onClick={logout}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 transition"
+            >
+              <LogOut className="h-4 w-4" />
+              Sign Out
+            </button>
+          </>
+        ) : (
+          <Link
+            href="/auth/login"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-crm-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-crm-700 transition"
           >
-            <LogOut className="h-4 w-4" />
-            Sign Out
-          </button>
-        </div>
-      )}
+            <LogIn className="h-4 w-4" />
+            Sign In to Platform
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

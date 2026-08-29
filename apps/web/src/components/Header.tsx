@@ -1,10 +1,11 @@
 'use client';
 
-import { Bell, Search, User } from 'lucide-react';
+import Link from 'next/link';
+import { Bell, Search, LogIn, User } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 
 export function Header({ title }: { title: string }) {
-  const { user } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
 
   return (
     <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-8 shadow-sm">
@@ -26,12 +27,26 @@ export function Header({ title }: { title: string }) {
         </button>
 
         <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-crm-100 text-crm-700 font-bold text-xs">
-            {user ? `${user.firstName[0]}${user.lastName[0]}` : 'U'}
-          </div>
-          <span className="text-xs font-bold text-slate-700">
-            {user ? `${user.firstName} ${user.lastName}` : 'Guest User'}
-          </span>
+          {isAuthenticated && user ? (
+            <>
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-crm-100 text-crm-700 font-bold text-xs">
+                {`${user.firstName[0]}${user.lastName[0]}`}
+              </div>
+              <div className="text-left">
+                <span className="block text-xs font-bold text-slate-700 leading-tight">
+                  {`${user.firstName} ${user.lastName}`}
+                </span>
+                <span className="text-[10px] font-bold text-crm-600 uppercase">{user.role}</span>
+              </div>
+            </>
+          ) : (
+            <Link
+              href="/auth/login"
+              className="flex items-center gap-2 rounded-lg bg-crm-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-crm-700 transition"
+            >
+              <LogIn className="h-4 w-4" /> Sign In
+            </Link>
+          )}
         </div>
       </div>
     </header>
