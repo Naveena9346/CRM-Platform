@@ -3,20 +3,59 @@
 import { useState, useEffect } from 'react';
 import { Sidebar } from '../../components/Sidebar';
 import { Header } from '../../components/Header';
+import { Modal } from '../../components/Modal';
 import { fetchApi } from '../../lib/api';
-import { Search, Plus, Filter, Building2, User, Phone, Mail } from 'lucide-react';
+import { exportToCsv } from '../../lib/export';
+import { Search, Plus, Filter, Building2, Download, Trash2 } from 'lucide-react';
 
 export default function CustomersPage() {
   const [customers, setCustomers] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    industry: 'Enterprise Software',
+    lifetimeValue: 50000,
+    status: 'ACTIVE',
+    accountOwnerId: '',
+  });
 
-  useEffect(() => {
+  const loadCustomers = () => {
     fetchApi('/customers')
       .then((res: any) => setCustomers(res.data.data || []))
       .catch((err) => console.log('Fetch error fallback', err));
+  };
+
+  useEffect(() => {
+    loadCustomers();
   }, []);
 
-  const filteredCustomers = customers.filter(c =>
+  const handleCreateCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await fetchApi('/customers', {
+        method: 'POST',
+        body: JSON.stringify(formData),
+      });
+      setIsModalOpen(false);
+      setFormData({ name: '', industry: 'Enterprise Software', lifetimeValue: 50000, status: 'ACTIVE', accountOwnerId: '' });
+      loadCustomers();
+    } catch (err: any) {
+      alert(err.message || 'Failed to create customer');
+    }
+  };
+
+  const handleDeleteCustomer = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this customer account?')) return;
+    try {
+      await fetchApi(`/customers/${id}`, { method: 'DELETE' });
+      loadCustomers();
+    } catch (err: any) {
+      alert(err.message || 'Delete failed');
+    }
+  };
+
+  const filteredCustomers = customers.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
     (c.industry && c.industry.toLowerCase().includes(search.toLowerCase()))
   );
@@ -41,14 +80,22 @@ export default function CustomersPage() {
                   className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-4 text-xs font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-crm-500"
                 />
               </div>
-              <button className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-                <Filter className="h-4 w-4" /> Filter
-              </button>
             </div>
 
-            <button className="flex items-center gap-2 rounded-lg bg-crm-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-crm-700 transition">
-              <Plus className="h-4 w-4" /> Add Customer
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => exportToCsv('customers.csv', customers)}
+                className="flex items-center gap-2 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+              >
+                <Download className="h-4 w-4" /> Export CSV
+              </button>
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="flex items-center gap-2 rounded-lg bg-crm-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-crm-700 transition"
+              >
+                <Plus className="h-4 w-4" /> Add Customer Account
+              </button>
+            </div>
           </div>
 
           {/* Customers Data Grid */}
@@ -75,15 +122,24 @@ export default function CustomersPage() {
                         {c.name}
                       </td>
                       <td className="px-6 py-4">{c.industry || 'Enterprise'}</td>
-                      <td className="px-6 py-4">{c.accountOwner ? `${c.accountOwner.firstName} ${c.accountOwner.lastName}` : 'Sales Team'}</td>
-                      <td className="px-6 py-4 font-bold text-slate-900">${c.lifetimeValue ? c.lifetimeValue.toLocaleString() : '0'}</td>
+                      <td className="px-6 py-4">
+                        {c.accountOwner ? `${c.accountOwner.firstName} ${c.accountOwner.lastName}` : 'Sales Team'}
+                      </td>
+                      <td className="px-6 py-4 font-bold text-slate-900">
+                        ${c.lifetimeValue ? c.lifetimeValue.toLocaleString() : '0'}
+                      </td>
                       <td className="px-6 py-4">
                         <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
                           {c.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right">
-                        <button className="text-crm-600 hover:text-crm-800 font-bold">View 360 Profile</button>
+                      <td className="px-6 py-4 text-right flex items-center justify-end gap-3">
+                        <button
+                          onClick={() => handleDeleteCustomer(c.id)}
+                          className="text-red-500 hover:text-red-700"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       </td>
                     </tr>
                   ))
@@ -99,6 +155,51 @@ export default function CustomersPage() {
           </div>
         </main>
       </div>
+
+      {/* Add Customer Modal */}
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Create New Customer Account">
+        <form onSubmit={handleCreateCustomer} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Company / Account Name</label>
+            <input
+              type="text"
+              required
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              className="w-full rounded-lg border border-slate-200 py-2 px-3 text-xs font-medium focus:border-crm-500 focus:outline-none"
+              placeholder="e.g. Apex Global Logistics"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Industry</label>
+              <input
+                type="text"
+                value={formData.industry}
+                onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 py-2 px-3 text-xs font-medium focus:border-crm-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Lifetime Value ($)</label>
+              <input
+                type="number"
+                value={formData.lifetimeValue}
+                onChange={(e) => setFormData({ ...formData, lifetimeValue: parseFloat(e.target.value) || 0 })}
+                className="w-full rounded-lg border border-slate-200 py-2 px-3 text-xs font-medium focus:border-crm-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-crm-600 py-2.5 text-xs font-bold text-white hover:bg-crm-700 transition"
+          >
+            Create Customer Account
+          </button>
+        </form>
+      </Modal>
     </div>
   );
 }
