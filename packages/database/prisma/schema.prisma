@@ -3,123 +3,12 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
 // -----------------------------------------------------------------------------
-// ENUMS
-// -----------------------------------------------------------------------------
-
-enum UserRole {
-  SUPER_ADMIN
-  ADMIN
-  SALES_MANAGER
-  SALES_REPRESENTATIVE
-  CUSTOMER_SUPPORT_AGENT
-  MARKETING_MANAGER
-  VIEWER
-}
-
-enum LeadStatus {
-  NEW
-  CONTACTED
-  QUALIFIED
-  UNQUALIFIED
-  CONVERTED
-  IN_PROGRESS
-}
-
-enum LeadSource {
-  WEBSITE
-  REFERRAL
-  SOCIAL_MEDIA
-  COLD_CALL
-  EMAIL_CAMPAIGN
-  EVENT
-  PARTNER
-  OTHER
-}
-
-enum CustomerStatus {
-  ACTIVE
-  INACTIVE
-  CHURNED
-  PROSPECT
-}
-
-enum DealStage {
-  PROSPECTING
-  QUALIFICATION
-  PROPOSAL_SENT
-  NEGOTIATION
-  CLOSED_WON
-  CLOSED_LOST
-}
-
-enum TaskStatus {
-  PENDING
-  IN_PROGRESS
-  COMPLETED
-  CANCELLED
-  OVERDUE
-}
-
-enum TaskPriority {
-  LOW
-  MEDIUM
-  HIGH
-  URGENT
-}
-
-enum SupportTicketStatus {
-  OPEN
-  IN_PROGRESS
-  PENDING_CUSTOMER
-  RESOLVED
-  CLOSED
-}
-
-enum SupportTicketPriority {
-  LOW
-  MEDIUM
-  HIGH
-  CRITICAL
-}
-
-enum CampaignStatus {
-  DRAFT
-  SCHEDULED
-  ACTIVE
-  PAUSED
-  COMPLETED
-  CANCELLED
-}
-
-enum ActivityType {
-  CALL
-  EMAIL
-  MEETING
-  NOTE
-  TASK_CREATED
-  TICKET_CREATED
-  DEAL_STAGE_CHANGE
-  STATUS_CHANGE
-}
-
-enum AuditAction {
-  CREATE
-  UPDATE
-  DELETE
-  LOGIN
-  LOGOUT
-  EXPORT
-  IMPORT
-  PERMISSION_CHANGE
-}
-
-// -----------------------------------------------------------------------------
-// MODELS
+// MODELS (SQLite Compatible Zero-Config Local Storage)
 // -----------------------------------------------------------------------------
 
 model User {
@@ -128,7 +17,7 @@ model User {
   passwordHash    String
   firstName       String
   lastName        String
-  role            UserRole    @default(SALES_REPRESENTATIVE)
+  role            String      @default("SALES_REPRESENTATIVE") // SUPER_ADMIN, ADMIN, SALES_MANAGER, SALES_REPRESENTATIVE, CUSTOMER_SUPPORT_AGENT, MARKETING_MANAGER, VIEWER
   avatarUrl       String?
   phoneNumber     String?
   department      String?
@@ -137,7 +26,6 @@ model User {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
-  // Relationships
   ownedCustomers  Customer[]  @relation("AccountOwner")
   assignedLeads   Lead[]      @relation("AssignedLeads")
   ownedDeals      Deal[]      @relation("DealOwner")
@@ -176,7 +64,7 @@ model Company {
 model Customer {
   id             String         @id @default(uuid())
   name           String
-  status         CustomerStatus @default(ACTIVE)
+  status         String         @default("ACTIVE") // ACTIVE, INACTIVE, CHURNED, PROSPECT
   lifetimeValue  Float          @default(0.0)
   industry       String?
   companyId      String?
@@ -222,8 +110,8 @@ model Lead {
   email               String
   phone               String?
   companyName         String?
-  source              LeadSource @default(WEBSITE)
-  status              LeadStatus @default(NEW)
+  source              String     @default("WEBSITE")
+  status              String     @default("NEW")
   score               Int        @default(10)
   assignedToId        String?
   assignedTo          User?      @relation("AssignedLeads", fields: [assignedToId], references: [id], onDelete: SetNull)
@@ -240,7 +128,7 @@ model PipelineStage {
   name               String
   order              Int
   defaultProbability Int       @default(20)
-  stageKey           DealStage @unique
+  stageKey           String    @unique // PROSPECTING, QUALIFICATION, PROPOSAL_SENT, NEGOTIATION, CLOSED_WON, CLOSED_LOST
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
@@ -253,7 +141,7 @@ model Deal {
   id                String         @id @default(uuid())
   title             String
   amount            Float
-  stage             DealStage      @default(PROSPECTING)
+  stage             String         @default("PROSPECTING")
   probability       Int            @default(20)
   expectedCloseDate DateTime
   actualCloseDate   DateTime?
@@ -276,15 +164,15 @@ model Task {
   id                String       @id @default(uuid())
   title             String
   description       String?
-  status            TaskStatus   @default(PENDING)
-  priority          TaskPriority @default(MEDIUM)
+  status            String       @default("PENDING")
+  priority          String       @default("MEDIUM")
   dueDate           DateTime
   completedAt       DateTime?
   assignedToId      String
   assignedTo        User         @relation("TaskAssignee", fields: [assignedToId], references: [id])
   creatorId         String
   creator           User         @relation("TaskCreator", fields: [creatorId], references: [id])
-  relatedEntityType String?      // LEAD, CUSTOMER, DEAL, TICKET
+  relatedEntityType String?
   relatedEntityId   String?
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
@@ -294,14 +182,14 @@ model Task {
 
 model Activity {
   id            String       @id @default(uuid())
-  type          ActivityType
+  type          String
   subject       String
   description   String?
   performedById String
   performedBy   User         @relation("ActivityUser", fields: [performedById], references: [id])
-  entityType    String       // LEAD, CUSTOMER, DEAL, TICKET, CONTACT
+  entityType    String
   entityId      String
-  metadata      Json?
+  metadata      String?
   createdAt     DateTime     @default(now())
 
   @@map("activities")
@@ -312,8 +200,8 @@ model SupportTicket {
   ticketNumber    String                @unique
   subject         String
   description     String
-  status          SupportTicketStatus   @default(OPEN)
-  priority        SupportTicketPriority @default(MEDIUM)
+  status          String                @default("OPEN")
+  priority        String                @default("MEDIUM")
   category        String
   customerId      String
   customer        Customer              @relation(fields: [customerId], references: [id], onDelete: Cascade)
@@ -335,7 +223,7 @@ model Campaign {
   name           String
   subject        String?
   type           String         @default("EMAIL")
-  status         CampaignStatus @default(DRAFT)
+  status         String         @default("DRAFT")
   budget         Float          @default(0.0)
   spent          Float          @default(0.0)
   startDate      DateTime?
@@ -355,7 +243,7 @@ model Campaign {
 
 model AuditLog {
   id            String      @id @default(uuid())
-  action        AuditAction
+  action        String
   entityName    String
   entityId      String?
   performedById String

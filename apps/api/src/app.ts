@@ -3,6 +3,13 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
+import path from 'path';
+
+// Load environment variables from root .env and local .env
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config();
+
 import authRoutes from './routes/auth.routes';
 import customerRoutes from './routes/customer.routes';
 import leadRoutes from './routes/lead.routes';
@@ -13,8 +20,6 @@ import campaignRoutes from './routes/campaign.routes';
 import analyticsRoutes from './routes/analytics.routes';
 import auditRoutes from './routes/audit.routes';
 import { globalErrorHandler } from './middlewares/error.middleware';
-
-dotenv.config();
 
 const app: Application = express();
 

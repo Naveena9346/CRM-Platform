@@ -1,4 +1,16 @@
-import { PrismaClient, UserRole, DealStage, LeadSource, LeadStatus, CustomerStatus, TaskPriority, TaskStatus, SupportTicketPriority, SupportTicketStatus, CampaignStatus } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
+import {
+  UserRole,
+  DealStage,
+  LeadSource,
+  LeadStatus,
+  CustomerStatus,
+  TaskPriority,
+  TaskStatus,
+  SupportTicketPriority,
+  SupportTicketStatus,
+  CampaignStatus
+} from '@crm/shared';
 
 const prisma = new PrismaClient();
 
@@ -25,8 +37,8 @@ async function main() {
   console.log('✅ Pipeline stages created.');
 
   // 2. Seed Users across all 7 Roles
-  // Password hash for 'Password123!'
-  const defaultPasswordHash = '$2b$10$e8wF4rT9gY.g4oWb/yHwWe8U9T8.dK5aR9Z8X7V6U5T4S3R2Q1P0O';
+  // Real Bcrypt Password hash for 'Password123!'
+  const defaultPasswordHash = '$2a$10$qbBwPKOExzDD7oWXEbKrt.HIolATLZOoH1VAQei74XfZxQrrpo2Du';
 
   const usersData = [
     {
@@ -85,7 +97,7 @@ async function main() {
   for (const u of usersData) {
     const user = await prisma.user.upsert({
       where: { email: u.email },
-      update: {},
+      update: { passwordHash: defaultPasswordHash },
       create: {
         email: u.email,
         passwordHash: defaultPasswordHash,
@@ -173,7 +185,6 @@ async function main() {
       },
     ],
   });
-  console.log('✅ Sample leads & customer accounts created.');
 
   // 6. Seed Deals
   await prisma.deal.create({
