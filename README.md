@@ -36,7 +36,7 @@ Total Architecture LOC Target: ~52,500 LOC
 
 - **Frontend**: Next.js 14+ (App Router), React 18/19, Tailwind CSS, Lucide Icons, Zustand State Store.
 - **Backend**: Node.js, Express.js (TypeScript), Winston Logger, Zod Schema Validation.
-- **Database & ORM**: PostgreSQL 16+, Prisma ORM.
+- **Database & ORM**: PostgreSQL 16+ / SQLite Local DB, Prisma ORM.
 - **Security & Authentication**: JWT (JSON Web Tokens), Bcryptjs Password Hashing, Role Authorization Guards.
 - **Testing**: Jest, Supertest Integration Testing.
 
@@ -60,47 +60,58 @@ CRM/
 
 ---
 
-## 🚀 Quickstart & Setup Guide
+## 📥 Installation
 
-### 1. Prerequisites
-- **Node.js**: v18.0.0 or higher
-- **PostgreSQL**: v14.0 or higher
-
-### 2. Environment Configuration
-Copy `.env.example` to `.env` in the root directory:
 ```bash
-cp .env.example .env
-```
+# Clone the repository
+git clone https://github.com/Naveena9346/CRM-Platform.git
+cd CRM-Platform
 
-### 3. Installation
-```bash
+# Install monorepo dependencies
 npm install
 ```
 
-### 4. Database Setup & Seeding
+---
+
+## 🏗️ Build
+
+To compile all monorepo packages, generate the database ORM client, and assemble production bundles:
+
 ```bash
-npm run prisma:generate --workspace=packages/database
-npm run prisma:seed --workspace=packages/database
+# Generate Prisma Client
+npx prisma generate --schema=packages/database/prisma/schema.prisma
+
+# Build all workspace applications (API REST Service & Next.js Web Frontend)
+npm run build
 ```
 
-### 5. Running Development Servers
+---
+
+## 🚀 Run & Execution
+
+### 1. Database Setup & Seeding
 ```bash
-# Start both REST API (Port 5000) and Next.js Web Frontend (Port 3000)
+npx prisma db push --schema=packages/database/prisma/schema.prisma
+npx ts-node packages/database/src/seed.ts
+```
+
+### 2. Run Localhost Development Servers
+```bash
+# Start REST API (Port 5000) and Next.js Web Dashboard (Port 3000)
 npm run dev
+```
+
+### 3. Run Production Server
+```bash
+# Start production API and Next.js server
+npm run start
 ```
 
 ---
 
 ## 🧪 Automated Testing
 
-The repository contains 5 comprehensive automated test suites covering:
-1. **Authentication Engine**
-2. **Customer Management**
-3. **Lead Management & Conversion**
-4. **Sales Pipeline & Kanban Stage Transitions**
-5. **Role-Based Authorization (RBAC) Security Guards**
-
-Run tests via:
+The repository contains 5 comprehensive automated test suites:
 ```bash
 npm test
 ```
