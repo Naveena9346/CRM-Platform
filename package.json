@@ -1,0 +1,36 @@
+{
+  "name": "enterprise-crm-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enterprise Large-Scale Customer Relationship Management (CRM) Platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "start": "npm run start --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:auth": "npm run test --workspace=apps/api -- --testPathPattern=auth",
+    "test:customer": "npm run test --workspace=apps/api -- --testPathPattern=customer",
+    "test:lead": "npm run test --workspace=apps/api -- --testPathPattern=lead",
+    "test:pipeline": "npm run test --workspace=apps/api -- --testPathPattern=pipeline",
+    "test:rbac": "npm run test --workspace=apps/api -- --testPathPattern=rbac",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "keywords": [
+    "crm",
+    "enterprise",
+    "sales-pipeline",
+    "lead-management",
+    "rbac",
+    "customer-360",
+    "analytics"
+  ],
+  "author": "Enterprise CRM Team",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}
